@@ -89,19 +89,51 @@ ggplot(summary_q2,
 # Sports games had the highest average score illustrating strong player performance within this genre 
 
 #-----------------------------------------------------------------------------------------------------------------------
-# QUESTION 3: 
+# QUESTION 3: Top players and their behaviour 
+
+#Load packages 
+library('tidyverse')
+library(knitr) 
+
+#Load data 
+sessions = read.csv("sessions (1).csv")
+
+#Find top 10 players by total play time 
+top_10_players = sessions %>%
+  group_by(player_id) %>%
+  summarise(total_play_time = sum(play_time_minutes, na.rm = TRUE)) %>%
+  arrange(desc(total_play_time)) %>%
+  slice(1:10)
 
 
+#Join Data
+data_q3 = inner_join(sessions, top_10_players, by = "player_id")
+
+#Calculate Summary 
+summary_q3 = data_q3 %>%
+  group_by(player_id) %>%
+  summarise(
+    total_sessions = n(),
+    average_play_time = mean(play_time_minutes, na.rm = TRUE),
+    average_score = mean(score, na.rm = TRUE)
+  )
 
 
+#Create table 
+kable(summary_q3)
 
+#Create graph 
+ggplot(data_q3, aes(x = as.factor(player_id), y = score)) +
+  geom_boxplot() +
+  labs(title = "Score Distribution of Top 10 Players",
+       x = "Player ID",
+       y = "Score")
 
+#Interpretation 
+# The results show that player 3332 had the highest average play time (133 minutes)
+# Followed by 3391 and 3812 with both average play time being (130 minutes)
+# Most of the top player had between 9-13 total sessions
+# suggesting these players were highly active and consistently engaged 
 
-
-
-
-
-
-
-
-
+#---------------------------------------------------------------------------------------------------------------------------
+#QUESTION 4
