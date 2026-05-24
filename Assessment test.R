@@ -112,7 +112,7 @@ data_q3 = inner_join(sessions, top_10_players, by = "player_id")
 #Calculate Summary 
 summary_q3 = data_q3 %>%
   group_by(player_id) %>%
-  summarise(
+  summarisisoe(
     total_sessions = n(),
     average_play_time = mean(play_time_minutes, na.rm = TRUE),
     average_score = mean(score, na.rm = TRUE)
@@ -136,4 +136,47 @@ ggplot(data_q3, aes(x = as.factor(player_id), y = score)) +
 # suggesting these players were highly active and consistently engaged 
 
 #---------------------------------------------------------------------------------------------------------------------------
-#QUESTION 4
+#QUESTION 4: Age group behavior comparison
+
+#Load packages 
+library('tidyverse')
+library(knitr) 
+
+#Load data 
+players = read.csv("players (1).csv")
+sessions = read.csv("sessions (1).csv")
+
+#Create age groups 
+players$age_group = ifelse(players$age >= 16 & players$age <= 25, "16-25",
+                           ifelse(players$age >= 26 & players$age <= 35, "26-35",
+                                  ifelse(players$age >= 36 & players$age <= 45, "36-45","46+")))
+
+#Join data
+data_q4 = inner_join(sessions, players, by = "player_id")
+
+#Calculate summary
+summary_q4 = data_q4 %>%
+  group_by(age_group) %>%
+  summarise(
+    average_play_time = mean(play_time_minutes, na.rm = TRUE),
+    average_score = mean(score, na.rm = TRUE),
+    number_of_sessions = n()
+  )
+
+#Create table
+kable(summary_q4)
+
+#Create graph
+ggplot(summary_q4, aes(x = age_group, y = average_play_time)) +
+  geom_col() +
+  labs(title = "Average Play Time by Age Group",
+       x = "Age Group",
+       y = "Average Play Time")
+
+
+#Interpretation 
+# The results show that the 46+ age group had the highest average play time (93.1 minutes)
+# This suggests they were the most active players 
+# The 26-25 age group had the highest average score (504)
+# This indicates a more stronger performance within this age group 
+# Therefore younger players were not more active or higher scoring compared to older player
