@@ -1,0 +1,308 @@
+---
+title: "Play Pulse Studio - Assignment 1013"
+author: "Cerise Nguyen"
+date: "2026-05-25"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+# Pulse Play Report 
+
+### Name: Cerise Nguyen 
+### SID: 22028798 
+### Subject: COMP1013 - Analytics Programming 
+### Declaration:
+
+Before submitting the assignment, include the following declaration in a clearly visible and readable place on the cover page of your project report.
+
+By including this statement, we the authors of this work, verify that:
+
+- We hold a copy of this assignment that we can produce if the original is lost or damaged.
+- We hereby certify that no part of this assignment/product has been copied from any other student’s work or from any other source except where due acknowledgement is made in the assignment.
+- No part of this assignment/product has been written/produced for us by another person except where such collaboration has been authorised by the subject lecturer/tutor concerned.
+- We are aware that this work may be reproduced and submitted to plagiarism detection software programs for the purpose of detecting possible plagiarism (which may retain a copy on its database for future plagiarism checking).
+- We hereby certify that we have read and understand what the School of Computing, Engineering and Mathematics defines as minor and substantial breaches of misconduct as outlined in the learning guide for this unit.
+
+
+Note: An examiner or lecturer/tutor has the right not to mark this project report if the above declaration has not been added to the cover of the report.
+
+Note: No AI (regardless of type, including agentic AI) use is allowed. You can use extra library you think it is useful in your assignment. Please also be reassured that the data used in this assignment is synthetic records.
+
+
+
+
+
+
+# Project Tasks 
+
+## Task 1: Player engagement analysis by experience level
+Task 1 is asking me to analyse player engagement among all experience levels (Veteran, Intermediate, New) based on sign up date. Then for each group I will need to calculate the Number of players, Average play time (minutes) and Average Score. Then create a table using kable and visualise the data using ggplot2.
+
+Load Packages: 
+```{r}
+library('tidyverse')
+library(knitr)
+```
+
+Load Data:
+```{r}
+players = read.csv('players (1).csv')
+sessions = read.csv('sessions (1).csv')
+```
+
+Create Player Groups:
+```{r}
+#Group players into experience levels based on signup date
+players$experience_level = ifelse(players$signup_date < "2023-01-01", "Veteran",
+ifelse(players$signup_date <= "2023-12-31", "Intermediate","New"))
+```
+
+Join Data sets:
+```{r}
+#Use "inner_join" and "player_id" to join player and session data 
+data_q1 = inner_join(sessions, players, by = "player_id") 
+```
+
+Calculate Summary:
+```{r}
+summary_q1 = data_q1 %>%
+  group_by(experience_level) %>%
+  summarise(
+    number_of_players = n_distinct(player_id),
+    average_play_time = mean(play_time_minutes, na.rm = TRUE), 
+    average_score = mean(score, na.rm = TRUE)
+  ) 
+
+#Check summary stat is correct
+summary(summary_q1)
+```
+
+Create Table: 
+```{r}
+kable(summary_q1)
+```
+
+Create Plot: 
+```{r}
+#Using a bar plot, i can visually compare the average play times across groups 
+ggplot(summary_q1, aes(x = experience_level,y = average_play_time)) + 
+  geom_col()+ 
+  labs(title = "Average Play Time by Experience Level",
+       x = "Experience Level",
+       y = "Average Play time")
+```
+
+## Interpretation:
+The results show that average play time is similar across all experience levels. New players had the highest average play time (92.4 minutes), followed by Veteran player (92.3 minutes), then lastly Intermediate player (91.7 minutes) which suggest player experience does not correlate much with average play time. This is evident in the plot as all columns are visually similar.
+
+
+
+
+
+
+
+
+## Task 2: Game Genre Analysis 
+Task 2 is asking me to analyse player engagement across game genres (Average play time, Average score, Number of sessions and Number of unique player). Then create a table using kable and visulise the data using ggplot2. After, i will need to find out which genre is the most popular/engaging. 
+
+
+Load Packages: 
+```{r}
+library('tidyverse')
+library(knitr)
+```
+
+Load Data:
+```{r}
+games = read.csv("games (1).csv")
+sessions = read.csv("sessions (1).csv")
+```
+
+Join Data sets: 
+```{r}
+#Use game_id to connect game play sessions with game genres  
+data_q2 = inner_join(sessions, games, by = "game_id")
+```
+
+Calculate Summary:
+```{r}
+summary_q2 = data_q2 %>%
+  group_by(genre) %>%
+  summarise (
+    average_play_time = mean(play_time_minutes, na.rm = TRUE),
+    average_score = mean(score, na.rm = TRUE),
+    number_of_sessions = n(),
+    unique_players = n_distinct(player_id)
+  )
+
+#Check summary stat is correct
+summary(summary_q2)
+```
+
+Create table:
+```{r}
+kable(summary_q2)
+```
+
+Create Plot:
+```{r}
+#Using a bar plot can visually compare the different genres making it easier to interpret 
+ggplot(summary_q2,
+       aes(x = genre, y = unique_players))+
+  geom_col()+
+  labs(title = "Number of Unique players by genre",
+       x = "Genre",
+       y = "Number of unique players")
+
+```
+
+## Interpretation 
+The results and plot show that Puzzle games had the highest number of sessions and was the most popular genre overall. Strategy games had the highest average play time (92.9 minutes) suggesting high engagement compared to other genres. Sports games had the highest average score illustrating strong player performance within this genre.
+
+
+
+
+
+
+
+
+## Task 3: Top players and their behaviour 
+Task 3 is asking me to analyse the top players and their gaming behavior. Within this I must identify the top 10 players based on Total number of sessions, Average play time and Average score. Then create a table using kable and visualise the data using ggplot2.
+
+Load packages:
+```{r}
+library('tidyverse')
+library(knitr) 
+```
+
+Load data:
+```{r}
+sessions = read.csv("sessions (1).csv")
+```
+
+
+Find top 10 players by total play time:
+```{r}
+#Calculate total play time for each player 
+top_10_players = sessions %>%
+  group_by(player_id) %>%
+  summarise(total_play_time = sum(play_time_minutes, na.rm = TRUE)) %>%
+#Sort players from highest to lowest play time 
+  arrange(desc(total_play_time)) %>% 
+  slice(1:10)
+```
+
+Join Data:
+```{r}
+#Join top players and session data using player_id
+data_q3 = inner_join(sessions, top_10_players, by = "player_id") 
+```
+
+Calculate Summary:
+```{r}
+summary_q3 = data_q3 %>%
+  group_by(player_id) %>%
+  summarise(
+    total_sessions = n(),
+    average_play_time = mean(play_time_minutes, na.rm = TRUE),
+    average_score = mean(score, na.rm = TRUE)
+  )
+
+#Check summary stat is correct
+summary(summary_q3)
+```
+
+Create table: 
+```{r}
+kable(summary_q3)
+```
+
+Create Plot:
+```{r}
+#Using a box plot can visualise score distribution and variation among players more effectively 
+ggplot(data_q3, aes(x = as.factor(player_id), y = score)) +
+  geom_boxplot() +
+  labs(title = "Score Distribution of Top 10 Players",
+       x = "Player ID",
+       y = "Score")
+```
+
+## Interpretation 
+The results and plot show that player 3332 had the highest average play time (133 minutes). Followed by 3391 and 3812 with both average play time being (130 minutes). Most of the top players had between 9-13 total sessions suggesting these players were highly active and consistently engaged.
+
+
+
+
+
+
+
+
+## Task 4: Age group behavior comparison
+Task 4 is asking me to analyse whether there is a difference in gaming behavior across age groups (16-25, 26-35, 36-45 and 45+). For each age group ill need to calculate Average play time, Average score and Number of sessions. Then create a table using kable and visulise the data using ggplot2. After, I'll need to find out whether younger players are more active/higher scoring. 
+
+
+Load packages:
+```{r}
+library('tidyverse')
+library(knitr) 
+```
+
+Load data:
+```{r}
+players = read.csv("players (1).csv")
+sessions = read.csv("sessions (1).csv")
+```
+
+Create age groups:
+```{r}
+#Catergorise players into age groups 
+players$age_group = ifelse(players$age >= 16 & players$age <= 25, "16-25",
+                           ifelse(players$age >= 26 & players$age <= 35, "26-35",
+                                  ifelse(players$age >= 36 & players$age <= 45, "36-45","46+")))
+```
+
+Join data:
+```{r}
+#Join player and sessions data using player_id
+data_q4 = inner_join(sessions, players, by = "player_id") 
+```
+
+Calculate summary:
+```{r}
+summary_q4 = data_q4 %>%
+  group_by(age_group) %>%
+  summarise(
+    average_play_time = mean(play_time_minutes, na.rm = TRUE),
+    average_score = mean(score, na.rm = TRUE),
+    number_of_sessions = n()
+  )
+
+#Check summary stat is correct
+summary(summary_q4)
+```
+
+Create table:
+```{r}
+kable(summary_q4)
+```
+
+Create Plot:
+```{r}
+#Using a bar plot can visually compare average play time between all age groups 
+ggplot(summary_q4, aes(x = age_group, y = average_play_time)) +
+  geom_col() +
+  labs(title = "Average Play Time by Age Group",
+       x = "Age Group",
+       y = "Average Play Time")
+
+```
+
+
+## Interpretation 
+The results show that the 46+ age group had the highest average play time (93.1 minutes). This suggests they were the most active players. The 26-35 age group had the highest average score (504). This indicates a more stronger performance within this age group. Therefore younger players were not more active or higher scoring compared to older players.
+

@@ -112,7 +112,7 @@ data_q3 = inner_join(sessions, top_10_players, by = "player_id")
 #Calculate Summary 
 summary_q3 = data_q3 %>%
   group_by(player_id) %>%
-  summarisisoe(
+  summarise(
     total_sessions = n(),
     average_play_time = mean(play_time_minutes, na.rm = TRUE),
     average_score = mean(score, na.rm = TRUE)
@@ -180,3 +180,9 @@ ggplot(summary_q4, aes(x = age_group, y = average_play_time)) +
 # The 26-25 age group had the highest average score (504)
 # This indicates a more stronger performance within this age group 
 # Therefore younger players were not more active or higher scoring compared to older player
+
+install.packages("tinytex")
+tinytex::install_tinytex(force = TRUE)
+tinytex::is_tinytex()
+
+
